@@ -22,22 +22,42 @@ const formatter = new Intl.NumberFormat(STORE.locale, {
 export const formatPrice = (value: number) => formatter.format(value)
 
 /**
- * Marketplaces & reviews shown in the "Shop every scent" section on the home page.
- * PLACEHOLDERS — put in your real store links, Google rating and review count.
+ * Trust bar under the home hero: Kiss My Body is a verified seller on these
+ * marketplaces and is reviewed on Google.
+ * Add your store links to make each logo clickable. Add your real Google
+ * rating + review count to show them (left out = no number is shown).
  */
 export const TRUST = {
-  google: { rating: 4.8, reviews: 500, url: '#' },
-  amazon: { url: '#' },
-  flipkart: { url: '#' },
-  nykaa: { url: '#' },
-} as const
+  marketplaces: {
+    amazon: '', // e.g. 'https://www.amazon.in/stores/…'
+    flipkart: '',
+    nykaa: '',
+  },
+  google: {
+    url: '', // your Google reviews link
+    rating: null as number | null, // e.g. 4.8
+    reviews: null as number | null, // e.g. 320
+  },
+}
 
 /**
- * Contact details shown on the Contact us page.
- * PLACEHOLDERS — replace with your real email, phone / WhatsApp and hours.
+ * Contact details shown on the Contact us page. Leave a field empty ('') to hide it.
+ * The contact form opens the customer's email app addressed to `email`, so it
+ * only shows once an email is filled in.
  */
 export const CONTACT = {
-  email: 'hello@example.com',
-  phone: '+91 00000 00000',
-  hours: 'Mon–Sat, 10am–7pm IST',
+  email: '',
+  phone: '',
+  hours: '',
+}
+
+/**
+ * Checkout payment options.
+ * Cash on delivery works today. Online payment (UPI, cards, net banking) shows
+ * as "coming soon" until a payment gateway such as Razorpay is connected; then
+ * set `online: true` and hand the order to the gateway in Checkout's placeOrder.
+ */
+export const PAYMENTS = {
+  cod: true,
+  online: false,
 } as const

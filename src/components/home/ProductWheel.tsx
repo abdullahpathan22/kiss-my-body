@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { getProduct } from '@/lib/catalog'
 
 /**
@@ -18,11 +18,28 @@ import { getProduct } from '@/lib/catalog'
  */
 export function ProductWheel({ slugs, reverse = false }: { slugs: string[]; reverse?: boolean }) {
   const step = 360 / slugs.length
+  const ref = useRef<HTMLDivElement>(null)
+  const [onScreen, setOnScreen] = useState(true)
+  // pause the turning while it's scrolled out of view (saves battery, nothing moves off-screen)
+  useEffect(() => {
+    const el = ref.current?.parentElement
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
   return (
     <div
-      className="absolute left-1/2 size-0 animate-wheel"
-      style={{ bottom: 'calc(var(--rim) - var(--wheel-r))', animationDirection: reverse ? 'reverse' : undefined }}
+      ref={ref}
+      className="absolute left-1/2 size-0 animate-wheel motion-reduce:animate-none"
+      style={{
+        bottom: 'calc(var(--rim) - var(--wheel-r))',
+        animationDirection: reverse ? 'reverse' : undefined,
+        animationPlayState: onScreen ? 'running' : 'paused',
+      }}
     >
+      {/* inner layer: scrolling the page turns the wheel further (see ProductCarousel) */}
+      <div data-wheel-scrub className="absolute left-0 top-0 size-0">
       {slugs.map((slug, i) => {
         const product = getProduct(slug)!
         const style: CSSProperties = {
@@ -48,6 +65,7 @@ export function ProductWheel({ slugs, reverse = false }: { slugs: string[]; reve
           </div>
         )
       })}
+      </div>
     </div>
   )
 }

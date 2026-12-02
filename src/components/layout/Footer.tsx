@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
 import { InstagramIcon } from '@/components/ui/InstagramIcon'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
+import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
 import { ArrowUp } from 'lucide-react'
 import { useLenis } from 'lenis/react'
 import { collections } from '@/lib/catalog'
 import { STORE } from '@/config'
-import { NewsletterForm } from '@/components/ui/NewsletterForm'
 
 const YEAR = new Date().getFullYear()
 
@@ -18,11 +18,35 @@ const SHOP = [
 
 export function Footer() {
   const lenis = useLenis()
+  const ref = useRef<HTMLElement>(null)
+
+  // the wave swells up as you reach the bottom, then the columns cascade in
+  useGSAP(
+    () => {
+      if (prefersReducedMotion()) return
+      const el = ref.current!
+      gsap.fromTo(
+        el.querySelector('[data-footer-wave]'),
+        { scaleY: 0.15 },
+        { scaleY: 1, transformOrigin: '50% 100%', ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 55%', scrub: 0.6 } },
+      )
+      gsap.from(el.querySelectorAll('[data-footer-col]'), {
+        y: 50,
+        opacity: 0,
+        duration: 1.1,
+        stagger: 0.1,
+        ease: 'expo.out',
+        scrollTrigger: { trigger: el, start: 'top 80%', once: true },
+      })
+    },
+    { scope: ref },
+  )
 
   return (
-    <footer className="relative mt-16 bg-blush-soft text-ink md:mt-24">
+    <footer ref={ref} className="relative mt-16 bg-blush-soft text-ink md:mt-24">
       {/* wavy top edge: a soft, irregular curve instead of a straight line between the page and the footer */}
       <svg
+        data-footer-wave
         aria-hidden
         viewBox="0 0 1440 90"
         preserveAspectRatio="none"
@@ -31,12 +55,12 @@ export function Footer() {
         <path d="M0 58 C 120 20 240 12 380 36 C 520 60 600 84 760 70 C 920 56 990 16 1140 22 C 1270 28 1360 54 1440 44 L 1440 90 L 0 90 Z" />
       </svg>
       <div className="container-x grid gap-12 py-16 md:grid-cols-12 md:py-20">
-        <div className="md:col-span-5">
+        <div className="md:col-span-5" data-footer-col>
           <p className="font-display text-4xl leading-[1.05] md:text-5xl">Love letters, scented.</p>
-          <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-ink-soft">
-            New drops, restocks and members-only treats, straight to your inbox. No spam, just sweetness.
-          </p>
-          <NewsletterForm className="mt-6 max-w-md" />
+          <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-ink-soft">New drops, restocks and behind-the-scenes, first on Instagram.</p>
+          <a href={STORE.instagram} target="_blank" rel="noreferrer" className="btn btn-primary mt-6 px-6 py-3.5">
+            <InstagramIcon className="size-4" /> Follow us
+          </a>
         </div>
 
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-6 md:col-start-7">
@@ -87,7 +111,7 @@ export function Footer() {
 
 function FooterCol({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div>
+    <div data-footer-col>
       <p className="eyebrow text-ink">{title}</p>
       <div className="mt-4 flex flex-col gap-2.5 text-[15px]">{children}</div>
     </div>

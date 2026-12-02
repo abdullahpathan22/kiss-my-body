@@ -1,7 +1,7 @@
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { useState } from 'react'
 import clsx from 'clsx'
 import { collections, getProduct, getProductsByCollection } from '@/lib/catalog'
 import type { Collection, Product } from '@/data/types'
@@ -61,22 +61,37 @@ const LINEUPS = collections.map(lineup)
  * and fan out, the name wipes up word by word, the text ring turns.
  */
 export function CollectionsRail() {
-  const sectionRef = useRef<HTMLElement>(null)
   const [active, setActive] = useState(0)
-
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] })
-  useMotionValueEvent(scrollYProgress, 'change', (p) => setActive(Math.min(N - 1, Math.max(0, Math.floor(p * N)))))
-  const spin = useTransform(scrollYProgress, [0, 1], [0, 160])
+  const go = (d: number) => setActive((a) => (a + d + N) % N)
+  // the ring turns a step with each change, then stays still
+  const spin = active * (360 / N)
 
   const c = collections[active]
   const lu = LINEUPS[active]
 
   return (
-    <section ref={sectionRef} className="relative" style={{ height: `calc(${N * 70}svh + 100svh)` }} aria-label="Shop by collection">
-      <div className="sticky top-0 flex h-[100svh] flex-col overflow-hidden pb-5 pt-6 lg:pb-8 lg:pt-8">
-        <div className="container-x">
-          <SplitHeading text="Shop by *collection*" className="font-display text-[clamp(30px,4.4vw,64px)] font-medium leading-[0.92]" />
+    // scrolls like a normal section (no pinning); the arrows step through the collections
+    <section className="relative pb-4 pt-16 md:pt-20" aria-label="Shop by collection" aria-roledescription="carousel">
+      <div className="flex h-[min(860px,100svh)] flex-col overflow-hidden">
+        <div className="container-x flex items-end justify-between gap-4">
+          <div>
+            <SplitHeading text="Pick your *mood*" className="font-display text-[clamp(30px,4.4vw,64px)] font-medium leading-[0.92]" />
+            <p data-reveal-fade className="mt-3 max-w-md text-[15px] leading-relaxed text-ink-soft md:text-base">
+              Five collections, five personalities. Flip through and find the one that smells like you.
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button type="button" onClick={() => go(-1)} className="grid size-11 place-items-center rounded-full border border-ink/15 transition hover:border-ink" aria-label="Previous collection">
+              <ArrowLeft className="size-4" />
+            </button>
+            <button type="button" onClick={() => go(1)} className="grid size-11 place-items-center rounded-full border border-ink/15 transition hover:border-ink" aria-label="Next collection">
+              <ArrowRight className="size-4" />
+            </button>
+          </div>
         </div>
+        <p className="sr-only" aria-live="polite">
+          {c.name}, {active + 1} of {N}
+        </p>
 
         <div className="container-x grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] items-center gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:grid-rows-1 lg:gap-12">
           {/* copy: under the stage on mobile, left on desktop */}
@@ -128,7 +143,7 @@ export function CollectionsRail() {
             </div>
           </div>
 
-          <Link to={`/collections/${c.slug}`} aria-label={`Explore ${c.name}`} className="order-1 grid size-full min-h-0 place-items-center [container-type:size] lg:order-2">
+          <Link to={`/collections/${c.slug}`} aria-label={`Explore ${c.name}`} className="order-1 grid size-full min-h-0 place-items-center [container-type:size] lg:order-2" data-parallax="0.06">
             <Stage collection={c} lineup={lu} spin={spin} />
           </Link>
         </div>
@@ -138,8 +153,8 @@ export function CollectionsRail() {
   )
 }
 
-function Stage({ collection: c, lineup: lu, spin }: { collection: Collection; lineup: Lineup; spin: MotionValue<number> }) {
-  const ring = `${c.name} • ${c.tagline} • `.toUpperCase()
+function Stage({ collection: c, lineup: lu, spin }: { collection: Collection; lineup: Lineup; spin: number }) {
+  const ring = `${c.name} • ${c.tagline} • `
   return (
     // the largest square that fits the space left (container query units)
     <div className="relative size-[min(100cqw,100cqh)]">
@@ -153,9 +168,9 @@ function Stage({ collection: c, lineup: lu, spin }: { collection: Collection; li
         transition={{ duration: 0.9, ease: EASE }}
       />
 
-      {/* ring of text: scroll turns it, plus a slow idle spin */}
-      <motion.div className="pointer-events-none absolute inset-0" style={{ rotate: spin }}>
-        <svg viewBox="0 0 200 200" className="size-full animate-[spin_40s_linear_infinite]" aria-hidden>
+      {/* ring of text: turns one step per change, then rests */}
+      <motion.div className="pointer-events-none absolute inset-0" animate={{ rotate: spin }} transition={{ duration: 1.1, ease: EASE }}>
+        <svg viewBox="0 0 200 200" className="size-full" aria-hidden>
           <defs>
             <path id="collection-ring" d="M100,100 m-93,0 a93,93 0 1,1 186,0 a93,93 0 1,1 -186,0" />
           </defs>

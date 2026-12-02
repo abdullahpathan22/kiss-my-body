@@ -66,7 +66,7 @@ export function NewsletterForm({ dark = false, className }: { dark?: boolean; cl
                 aria-describedby={error ? 'nl-error' : undefined}
                 className={clsx('min-w-0 flex-1 bg-transparent py-2 text-[15px] outline-none', dark ? 'text-white placeholder:text-white/85' : 'placeholder:text-ink-mute')}
               />
-              <button type="submit" className={clsx('btn shrink-0 px-5 py-3', dark ? 'bg-white text-ink hover:bg-ink hover:text-white' : 'btn-rose')}>
+              <button type="submit" className={clsx('btn shrink-0 px-5 py-3', dark ? 'bg-white text-ink hover:bg-ink hover:text-white' : 'btn-primary')}>
                 Subscribe <ArrowRight className="size-4" />
               </button>
             </div>

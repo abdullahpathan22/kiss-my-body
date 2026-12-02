@@ -1,4 +1,5 @@
 import { Hero } from '@/components/home/Hero'
+import { TrustBar } from '@/components/home/TrustBar'
 import { Statement } from '@/components/home/Statement'
 import { CollectionsRail } from '@/components/home/CollectionsRail'
 import { Favourites } from '@/components/home/Favourites'
@@ -11,9 +12,11 @@ export function HomePage() {
   return (
     <>
       <Hero />
+      <TrustBar />
+      {/* products come straight after the hero, within about two screens */}
+      <Favourites />
       <Statement />
       <CollectionsRail />
-      <Favourites />
       <ProductCarousel />
       <GiftBouquets />
     </>

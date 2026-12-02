@@ -25,7 +25,9 @@ export interface Order {
   id: string
   /** ISO timestamp */
   createdAt: string
-  customer: { name: string; email: string; phone: string; address: string; city: string; postcode: string }
+  customer: { name: string; email: string; phone: string; address: string; city: string; state?: string; postcode: string }
+  /** how the customer pays: cash on delivery or online (gateway) */
+  payment?: 'cod' | 'online'
   items: OrderItem[]
   subtotal: number
   discount: number

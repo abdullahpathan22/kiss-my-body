@@ -10,8 +10,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const EASE = [0.16, 1, 0.3, 1] as const
 
 /**
- * Contact us. Front-end only: the form validates and shows a thank-you state.
- * Hook `submit` up to your email provider / API when ready.
+ * Contact us. Only details filled in under CONTACT (src/config.ts) are shown.
+ * The form opens the customer's own email app with the message ready to send
+ * to CONTACT.email (nothing is pretended to be sent), so it only appears once
+ * an email address is set.
  */
 export function ContactPage() {
   useDocumentTitle('Contact us')
@@ -31,7 +33,11 @@ export function ContactPage() {
     if (!EMAIL_RE.test(form.email.trim())) next.email = 'Please enter a valid email address.'
     if (form.message.trim().length < 5) next.message = 'Please write a short message.'
     setErrors(next)
-    if (Object.keys(next).length === 0) setSent(true)
+    if (Object.keys(next).length) return
+    const subject = encodeURIComponent(`Message from ${form.name.trim()}`)
+    const body = encodeURIComponent(`${form.message.trim()}\n\n${form.name.trim()} · ${form.email.trim()}`)
+    window.location.href = `mailto:${CONTACT.email}?subject=${subject}&body=${body}`
+    setSent(true)
   }
 
   return (
@@ -45,7 +51,7 @@ export function ContactPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: EASE, delay: 0.2 }}
         >
-          Questions about a scent, an order or a gift hamper? Send us a note and we'll get back to you within a day.
+          Questions about a scent, an order or a gift? Get in touch and we'll get back to you.
         </motion.p>
 
         <motion.ul
@@ -54,22 +60,29 @@ export function ContactPage() {
           animate="show"
           variants={{ show: { transition: { staggerChildren: 0.08, delayChildren: 0.3 } } }}
         >
-          <Detail icon={<Mail className="size-5" />} label="Email" href={`mailto:${CONTACT.email}`}>
-            {CONTACT.email}
-          </Detail>
-          <Detail icon={<Phone className="size-5" />} label="Phone / WhatsApp" href={`tel:${CONTACT.phone.replace(/\s/g, '')}`}>
-            {CONTACT.phone}
-          </Detail>
+          {CONTACT.email && (
+            <Detail icon={<Mail className="size-5" />} label="Email" href={`mailto:${CONTACT.email}`}>
+              {CONTACT.email}
+            </Detail>
+          )}
+          {CONTACT.phone && (
+            <Detail icon={<Phone className="size-5" />} label="Phone / WhatsApp" href={`tel:${CONTACT.phone.replace(/\s/g, '')}`}>
+              {CONTACT.phone}
+            </Detail>
+          )}
           <Detail icon={<InstagramIcon className="size-5" />} label="Instagram" href={STORE.instagram}>
             @kissmybodyth
           </Detail>
-          <Detail icon={<Clock className="size-5" />} label="Hours">
-            {CONTACT.hours}
-          </Detail>
+          {CONTACT.hours && (
+            <Detail icon={<Clock className="size-5" />} label="Hours">
+              {CONTACT.hours}
+            </Detail>
+          )}
         </motion.ul>
       </div>
 
-      {/* right: form */}
+      {/* right: form (only when there's an email to send to) */}
+      {CONTACT.email && (
       <motion.div
         className="rounded-[28px] border border-ink/10 bg-white p-6 md:p-10"
         initial={{ opacity: 0, y: 24 }}
@@ -88,8 +101,8 @@ export function ContactPage() {
               <span className="grid size-14 place-items-center rounded-full bg-rose text-white">
                 <Check className="size-7" strokeWidth={3} />
               </span>
-              <p className="mt-6 font-display text-3xl">Message sent.</p>
-              <p className="mt-2 max-w-xs text-ink-soft">Thanks, {form.name.split(' ')[0]}. We'll reply to {form.email} soon.</p>
+              <p className="mt-6 font-display text-3xl">Almost there.</p>
+              <p className="mt-2 max-w-xs text-ink-soft">Your email app opened with your message. Hit send there and we'll reply to {form.email}.</p>
             </motion.div>
           ) : (
             <motion.form key="form" exit={{ opacity: 0, y: -12 }} onSubmit={submit} noValidate className="grid gap-5">
@@ -103,12 +116,13 @@ export function ContactPage() {
                 <textarea rows={5} value={form.message} onChange={set('message')} className={`${inputCls(!!errors.message)} resize-none`} />
               </Field>
               <button type="submit" className="btn btn-primary group mt-2 w-full py-4 sm:w-fit sm:px-8">
-                Send message <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                Write email <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
               </button>
             </motion.form>
           )}
         </AnimatePresence>
       </motion.div>
+      )}
     </div>
   )
 }
@@ -137,7 +151,7 @@ function Detail({ icon, label, href, children }: { icon: ReactNode; label: strin
     <>
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-white">{icon}</span>
       <span>
-        <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-ink-mute">{label}</span>
+        <span className="block text-[13px] font-semibold text-ink-soft">{label}</span>
         <span className="mt-0.5 block font-medium">{children}</span>
       </span>
     </>

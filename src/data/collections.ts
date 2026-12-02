@@ -63,6 +63,14 @@ export const collectionBySlug = Object.fromEntries(collections.map((c) => [c.slu
   Collection
 >
 
+/** One-word type label shown on product cards, so same-name products (EDT / lotion / gel) never get mixed up */
+export const TYPE_LABEL: Record<CategoryInfo['slug'], string> = {
+  'eau-de-parfum': 'Perfume',
+  'eau-de-toilette': 'Perfume',
+  'perfume-lotion': 'Lotion',
+  'shower-gel': 'Shower gel',
+}
+
 export const categories: CategoryInfo[] = [
   {
     slug: 'eau-de-parfum',

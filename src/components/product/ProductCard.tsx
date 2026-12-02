@@ -6,6 +6,7 @@ import { ProductImage } from '@/components/ui/ProductImage'
 import { WishlistButton } from './WishlistButton'
 import { useCart } from '@/store/cart'
 import { formatPrice } from '@/config'
+import { TYPE_LABEL } from '@/lib/catalog'
 import { hoverImage } from '@/data/hoverImages'
 
 export function ProductCard({ product, className, priority }: { product: Product; className?: string; priority?: boolean }) {
@@ -24,7 +25,7 @@ export function ProductCard({ product, className, priority }: { product: Product
       <div className="relative aspect-[4/5] overflow-hidden rounded-[18px]" style={{ backgroundColor: product.tint }}>
         <Link to={`/product/${product.slug}`} className="absolute inset-0 z-10" aria-label={`${product.name} ${product.format}`} />
 
-        <div className="absolute inset-0 flex items-center justify-center p-[8%]">
+        <div className="absolute inset-0 flex items-center justify-center p-[8%]" data-img-parallax>
           <ProductImage
             product={product}
             size="thumb"
@@ -57,7 +58,7 @@ export function ProductCard({ product, className, priority }: { product: Product
 
         <div className="absolute inset-x-3 top-3 z-20 flex items-start justify-between">
           {product.badge ? (
-            <span className="rounded-full bg-white px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink">
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink">
               {product.badge}
             </span>
           ) : (
@@ -78,14 +79,16 @@ export function ProductCard({ product, className, priority }: { product: Product
       </div>
 
       {/* minimal: name + size, price in a soft pink pill */}
-      <div className="mt-3 flex items-center justify-between gap-3 px-2">
-        <div className="min-w-0">
-          <h3 className="truncate font-display text-lg leading-tight font-medium">
+      <div className="mt-3 flex flex-col items-start gap-2 px-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <div className="w-full min-w-0 sm:w-auto">
+          <h3 className="line-clamp-2 font-display text-base leading-tight font-medium sm:truncate sm:text-lg">
             <Link to={`/product/${product.slug}`} className="link-underline">
               {product.name}
             </Link>
           </h3>
-          <p className="mt-0.5 text-xs text-ink-mute">{product.size}</p>
+          <p className="mt-0.5 text-xs text-ink-mute">
+            <span className="font-semibold text-ink-soft">{TYPE_LABEL[product.category]}</span> · {product.size}
+          </p>
         </div>
         <span className="shrink-0 rounded-full bg-blush px-3 py-1.5 text-sm font-bold tabular-nums text-rose-deep">
           {formatPrice(product.price)}

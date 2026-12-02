@@ -59,7 +59,7 @@ export function RootLayout() {
   return (
     <MotionConfig reducedMotion="user">
       {/* autoRaf off: GSAP's ticker drives Lenis (see LenisGsapSync) */}
-      <ReactLenis root options={{ lerp: 0.09, smoothWheel: !reduce, autoRaf: false }}>
+      <ReactLenis root options={{ lerp: 0.075, smoothWheel: !reduce, wheelMultiplier: 1, touchMultiplier: 1.4, autoRaf: false }}>
         <LenisGsapSync />
         <a
           href="#main"

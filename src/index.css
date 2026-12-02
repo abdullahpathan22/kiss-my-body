@@ -8,10 +8,12 @@
   --color-paper: #ffffff;
   --color-ink: #22091f;
   --color-ink-soft: #5d4459;
-  --color-ink-mute: #8f7a8b;
+  /* muted text: 5.8:1 on white, 5:1 on the pink footer (passes WCAG AA for small text) */
+  --color-ink-mute: #73606f;
   --color-line: #ecdfe4;
-  --color-rose: #ff2d7a;
-  --color-rose-deep: #d6125b;
+  /* brand pink: deep enough for small pink text and white-on-pink (5.7:1) */
+  --color-rose: #c8105a;
+  --color-rose-deep: #a90b47;
   --color-blush: #ffd9e6;
   /* footer background: light baby pink */
   --color-blush-soft: #fde8ef;
@@ -91,12 +93,11 @@
 /* ─────────────────────────── Components ─────────────────────────────── */
 @layer components {
 
-  /* Display type: DM Sans, medium weight, capitals */
+  /* Display type: DM Sans, medium weight, sentence case (no forced capitals) */
   .font-display {
     font-family: var(--font-display);
     font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
   .font-display-sharp {
     font-family: var(--font-serif);
@@ -108,23 +109,19 @@
   }
 
   .eyebrow {
-    @apply text-[11px] font-bold uppercase tracking-[0.22em];
+    /* small label: sentence case, readable size, no wide letter-spacing */
+    @apply text-[13px] font-semibold tracking-normal;
   }
 
   .btn {
     @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full px-6 py-3.5 text-sm font-bold tracking-wide transition-[background-color,color,transform] duration-300 select-none;
   }
+  /* ONE main button style across the site: the dark pill. Secondary = outline. */
   .btn-primary {
-    @apply bg-ink text-cream hover:bg-rose;
-  }
-  .btn-rose {
-    @apply bg-rose text-white hover:bg-ink;
+    @apply bg-ink text-white hover:bg-ink/85;
   }
   .btn-ghost {
-    @apply border border-ink/15 bg-white/50 text-ink backdrop-blur hover:border-ink hover:bg-ink hover:text-cream;
-  }
-  .btn-light {
-    @apply bg-white text-ink hover:bg-rose hover:text-white;
+    @apply border border-ink/15 bg-white text-ink hover:border-ink;
   }
 
   .chip {

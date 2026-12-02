@@ -6,10 +6,10 @@
  * any component — just replace these functions with fetch() calls.
  */
 import { useShop } from '@/store/shop'
-import { collections, collectionBySlug, categories, categoryBySlug } from '@/data/collections'
+import { collections, collectionBySlug, categories, categoryBySlug, TYPE_LABEL } from '@/data/collections'
 import type { Category, CollectionSlug, Product, ScentFamily } from '@/data/types'
 
-export { collections, collectionBySlug, categories, categoryBySlug }
+export { collections, collectionBySlug, categories, categoryBySlug, TYPE_LABEL }
 
 /**
  * Products come from the shop store (seeded from src/data/products.ts and

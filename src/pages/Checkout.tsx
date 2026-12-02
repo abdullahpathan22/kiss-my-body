@@ -5,7 +5,8 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useCart, useCartTotals } from '@/store/cart'
 import { ProductImage } from '@/components/ui/ProductImage'
 import { QuantityStepper } from '@/components/product/QuantityStepper'
-import { formatPrice } from '@/config'
+import { formatPrice, PAYMENTS } from '@/config'
+import { INDIAN_STATES } from '@/data/indianStates'
 import { checkCoupon, newOrderId, useShop } from '@/store/shop'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
@@ -17,8 +18,10 @@ interface FormState {
   phone: string
   address: string
   city: string
+  state: string
   postcode: string
   delivery: 'standard' | 'express'
+  payment: 'cod' | 'online'
   note: string
 }
 
@@ -30,16 +33,19 @@ function validate(f: FormState): Errors {
   const e: Errors = {}
   if (f.name.trim().length < 2) e.name = 'Please enter your full name.'
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) e.email = 'Please enter a valid email.'
-  if (!/^[+\d][\d\s-]{7,}$/.test(f.phone.trim())) e.phone = 'Please enter a valid phone number.'
+  // Indian mobile: 10 digits starting 6–9, optionally with +91 / 0 in front
+  if (!/^(\+?91|0)?[6-9]\d{9}$/.test(f.phone.replace(/[\s-]/g, ''))) e.phone = 'Please enter a 10-digit mobile number.'
   if (f.address.trim().length < 5) e.address = 'Please enter your street address.'
   if (f.city.trim().length < 2) e.city = 'Please enter your city.'
+  if (!f.state) e.state = 'Please choose your state.'
   if (!/^\d{6}$/.test(f.postcode.trim())) e.postcode = 'PIN code should be 6 digits.'
   return e
 }
 
 /**
- * Front-end checkout. Validates the form and shows a confirmation.
- * Connect `placeOrder` to your payment provider / Express API to take real orders.
+ * Checkout: contact, delivery address (with State, Indian PIN and mobile checks),
+ * delivery method and payment. Cash on delivery places the order straight away;
+ * online payment appears once PAYMENTS.online is switched on (src/config.ts).
  */
 export function CheckoutPage() {
   useDocumentTitle('Checkout')
@@ -47,10 +53,10 @@ export function CheckoutPage() {
   const setQty = useCart((s) => s.setQty)
   const remove = useCart((s) => s.remove)
   const clear = useCart((s) => s.clear)
-  const [form, setForm] = useState<FormState>({ name: '', email: '', phone: '', address: '', city: '', postcode: '', delivery: 'standard', note: '' })
+  const [form, setForm] = useState<FormState>({ name: '', email: '', phone: '', address: '', city: '', state: '', postcode: '', delivery: 'standard', payment: 'cod', note: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [submitting, setSubmitting] = useState(false)
-  const [order, setOrder] = useState<{ id: string; total: number; email: string } | null>(null)
+  const [order, setOrder] = useState<{ id: string; total: number; email: string; payment: 'cod' | 'online' } | null>(null)
   const addOrder = useShop((s) => s.addOrder)
   const redeemCoupon = useShop((s) => s.redeemCoupon)
   const [code, setCode] = useState('')
@@ -96,7 +102,8 @@ export function CheckoutPage() {
     addOrder({
       id,
       createdAt: new Date().toISOString(),
-      customer: { name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), address: form.address.trim(), city: form.city.trim(), postcode: form.postcode.trim() },
+      customer: { name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), address: form.address.trim(), city: form.city.trim(), state: form.state, postcode: form.postcode.trim() },
+      payment: form.payment,
       items: items.map(({ product, qty }) => ({ slug: product.slug, name: product.name, category: product.category, price: product.price, qty })),
       subtotal,
       discount,
@@ -106,7 +113,7 @@ export function CheckoutPage() {
       status: 'pending',
     })
     if (usedCoupon) redeemCoupon(usedCoupon)
-    setOrder({ id, total, email: form.email })
+    setOrder({ id, total, email: form.email, payment: form.payment })
     clear()
     setSubmitting(false)
     window.scrollTo({ top: 0 })
@@ -129,9 +136,9 @@ export function CheckoutPage() {
             Sealed with a <span className="text-rose">kiss.</span>
           </h1>
           <p className="mt-5 text-lg text-ink-soft">
-            Thank you! We’ve received your order of <b>{formatPrice(order.total)}</b>. A confirmation will be sent to <b>{order.email}</b>.
+            Thank you! We’ve received your order of <b>{formatPrice(order.total)}</b>.
+            {order.payment === 'cod' ? ' Please keep the amount ready to pay in cash when it arrives.' : ''} We’ll email updates to <b>{order.email}</b>.
           </p>
-          <p className="mt-3 text-sm text-ink-mute">(Demo storefront — no payment was taken.)</p>
           <Link to="/shop" className="btn btn-primary mt-8 px-8 py-4">
             Keep shopping <ArrowRight className="size-4" />
           </Link>
@@ -160,7 +167,7 @@ export function CheckoutPage() {
       <h1 className="font-display text-[clamp(48px,7vw,110px)] font-medium leading-[0.9]">Checkout</h1>
       <form onSubmit={placeOrder} noValidate className="mt-10 grid gap-10 lg:grid-cols-12">
         <div className="space-y-10 lg:col-span-7">
-          <Fieldset step="01" title="Contact">
+          <Fieldset title="Contact">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field id="name" label="Full name" error={errors.name} className="sm:col-span-2">
                 <input id="co-name" className="input" autoComplete="name" value={form.name} onChange={(e) => set('name', e.target.value)} aria-invalid={!!errors.name} />
@@ -168,19 +175,29 @@ export function CheckoutPage() {
               <Field id="email" label="Email" error={errors.email}>
                 <input id="co-email" type="email" className="input" autoComplete="email" value={form.email} onChange={(e) => set('email', e.target.value)} aria-invalid={!!errors.email} />
               </Field>
-              <Field id="phone" label="Phone" error={errors.phone}>
+              <Field id="phone" label="Mobile number" error={errors.phone}>
                 <input id="co-phone" type="tel" className="input" autoComplete="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} aria-invalid={!!errors.phone} />
               </Field>
             </div>
           </Fieldset>
 
-          <Fieldset step="02" title="Delivery address">
+          <Fieldset title="Delivery address">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field id="address" label="Street address" error={errors.address} className="sm:col-span-2">
                 <input id="co-address" className="input" autoComplete="street-address" value={form.address} onChange={(e) => set('address', e.target.value)} aria-invalid={!!errors.address} />
               </Field>
-              <Field id="city" label="City / Province" error={errors.city}>
+              <Field id="city" label="City" error={errors.city}>
                 <input id="co-city" className="input" autoComplete="address-level2" value={form.city} onChange={(e) => set('city', e.target.value)} aria-invalid={!!errors.city} />
+              </Field>
+              <Field id="state" label="State" error={errors.state}>
+                <select id="co-state" className="input" autoComplete="address-level1" value={form.state} onChange={(e) => set('state', e.target.value)} aria-invalid={!!errors.state}>
+                  <option value="">Choose state</option>
+                  {INDIAN_STATES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
               </Field>
               <Field id="postcode" label="PIN code" error={errors.postcode}>
                 <input id="co-postcode" inputMode="numeric" className="input" autoComplete="postal-code" value={form.postcode} onChange={(e) => set('postcode', e.target.value)} aria-invalid={!!errors.postcode} />
@@ -191,7 +208,7 @@ export function CheckoutPage() {
             </div>
           </Fieldset>
 
-          <Fieldset step="03" title="Delivery method">
+          <Fieldset title="Delivery method">
             <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Delivery method">
               {[
                 { k: 'standard' as const, t: 'Standard', d: '2–4 business days', p: shipping === 0 ? 'Free' : formatPrice(shipping) },
@@ -212,12 +229,30 @@ export function CheckoutPage() {
             </div>
           </Fieldset>
 
-          <div className="rounded-2xl border border-dashed border-ink/20 p-5 text-sm text-ink-soft">
-            <p className="flex items-center gap-2 font-bold text-ink">
-              <Lock className="size-4" /> Payment
+          <Fieldset title="Payment">
+            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Payment method">
+              {[
+                { k: 'cod' as const, t: 'Cash on delivery', d: 'Pay in cash when your order arrives', on: PAYMENTS.cod },
+                { k: 'online' as const, t: 'Pay online', d: PAYMENTS.online ? 'UPI, cards or net banking' : 'UPI, cards and net banking: coming soon', on: PAYMENTS.online },
+              ].map((o) => (
+                <label
+                  key={o.k}
+                  className={`relative flex items-center justify-between rounded-2xl border-2 bg-white p-5 transition ${
+                    !o.on ? 'cursor-not-allowed border-ink/10 opacity-60' : form.payment === o.k ? 'cursor-pointer border-ink' : 'cursor-pointer border-ink/10 hover:border-ink/30'
+                  }`}
+                >
+                  <input type="radio" name="payment" value={o.k} disabled={!o.on} checked={form.payment === o.k} onChange={() => set('payment', o.k)} className="sr-only" />
+                  <span>
+                    <span className="block font-bold">{o.t}</span>
+                    <span className="text-sm text-ink-mute">{o.d}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className="mt-3 flex items-center gap-2 text-sm text-ink-mute">
+              <Lock className="size-4" /> We never ask for card details on this page.
             </p>
-            <p className="mt-1">This is a front-end demo — connect a payment provider (e.g. Stripe or Omise) to accept real payments. No card details are collected here.</p>
-          </div>
+          </Fieldset>
         </div>
 
         <aside className="lg:col-span-5">
@@ -306,7 +341,7 @@ export function CheckoutPage() {
                 <dd className="font-display text-3xl tabular-nums">{formatPrice(total)}</dd>
               </div>
             </dl>
-            <button type="submit" disabled={submitting} className="btn btn-rose mt-6 w-full py-4 text-base disabled:opacity-70">
+            <button type="submit" disabled={submitting} className="btn btn-primary mt-6 w-full py-4 text-base disabled:opacity-70">
               {submitting ? (
                 <>
                   <motion.span className="size-4 rounded-full border-2 border-white border-t-transparent" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} />
@@ -325,13 +360,10 @@ export function CheckoutPage() {
   )
 }
 
-function Fieldset({ step, title, children }: { step: string; title: string; children: ReactNode }) {
+function Fieldset({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset>
-      <legend className="flex items-baseline gap-3">
-        <span className="font-display text-xl text-rose">{step}</span>
-        <span className="font-display text-3xl">{title}</span>
-      </legend>
+      <legend className="font-display text-3xl">{title}</legend>
       <div className="mt-5">{children}</div>
     </fieldset>
   )

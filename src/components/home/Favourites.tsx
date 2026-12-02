@@ -26,11 +26,16 @@ export function Favourites() {
   const list = picks.slice(0, 8)
 
   return (
-    <section className="pb-6 pt-24 md:pb-8 md:pt-32" aria-label="The cult favourites">
+    <section className="py-20 md:py-24" aria-label="The cult favourites">
       <div className="container-x">
-        <SplitHeading text="The *cult* favourites" className="font-display text-[clamp(40px,6vw,88px)] font-medium leading-[0.92]" />
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <SplitHeading text="The *cult* favourites" className="font-display text-[clamp(40px,6vw,88px)] font-medium leading-[0.92]" />
+          <p data-reveal-fade className="max-w-sm text-[15px] leading-relaxed text-ink-soft md:text-right md:text-base">
+            The ones that keep selling out. Start here, and come back for the matching lotion.
+          </p>
+        </div>
 
-        <ul className="mt-12 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <ul className="mt-12 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4" data-velocity-skew>
           {list.map((p, i) => (
             <motion.li
               key={p.slug}
@@ -47,7 +52,7 @@ export function Favourites() {
 
         <div data-reveal-fade className="mt-14 flex justify-center">
           <Link to="/shop" className="btn btn-ghost group px-8 py-4">
-            Shop all {all.length} products <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+            See all {all.length} scents <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
       </div>

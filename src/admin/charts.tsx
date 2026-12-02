@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
  */
 const SERIES = '#d6125b'
 const GRID = 'rgba(34,9,31,0.08)'
-const AXIS_TEXT = '#8f7a8b'
+const AXIS_TEXT = '#73606f'
 
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null)

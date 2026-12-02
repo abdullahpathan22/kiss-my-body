@@ -7,6 +7,9 @@ import { gsap, ScrollTrigger, SplitText, useGSAP, prefersReducedMotion } from '@
  *  data-reveal-lines        paragraph lines slide up from behind a mask
  *  data-reveal-fade         element fades + rises in
  *  data-parallax="0.15"     element drifts vertically while scrolling (speed, +/-)
+ *  data-stagger             its children rise in one after another (cards, logos…)
+ *  data-velocity-skew       leans with the scroll speed, then springs back upright
+ *  data-img-parallax        the <img> inside drifts within its frame while scrolling
  *
  * Mounted inside <main key={pathname}>, so it re-runs for every page and all
  * triggers are reverted when the page unmounts.
@@ -48,6 +51,43 @@ export function ScrollEffects() {
             ease: 'none',
             scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true },
           },
+        )
+      })
+
+      root.querySelectorAll<HTMLElement>('[data-stagger]').forEach((el) => {
+        gsap.from(el.children, {
+          autoAlpha: 0,
+          y: 60,
+          scale: 0.96,
+          duration: 1.1,
+          stagger: { each: 0.08, from: 'start' },
+          ease: 'expo.out',
+          scrollTrigger: { trigger: el, start: 'top 85%', once: true },
+        })
+      })
+
+      // lean with the scroll speed: fast flicks tilt the grid a touch, it settles when you stop
+      const skewers = root.querySelectorAll<HTMLElement>('[data-velocity-skew]')
+      if (skewers.length) {
+        const setters = [...skewers].map((el) => gsap.quickTo(el, 'skewY', { duration: 0.6, ease: 'power3.out' }))
+        ScrollTrigger.create({
+          trigger: root,
+          start: 'top top',
+          end: 'bottom bottom',
+          onUpdate: (self) => {
+            const skew = gsap.utils.clamp(-4, 4, self.getVelocity() / -400)
+            setters.forEach((set) => set(skew))
+          },
+        })
+      }
+
+      root.querySelectorAll<HTMLElement>('[data-img-parallax]').forEach((el) => {
+        const img = el.querySelector('img')
+        if (!img) return
+        gsap.fromTo(
+          img,
+          { yPercent: -6, scale: 1.08 },
+          { yPercent: 6, scale: 1.08, ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true } },
         )
       })
 

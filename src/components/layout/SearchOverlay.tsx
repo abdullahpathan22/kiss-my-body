@@ -96,7 +96,7 @@ function SearchPanel({ close }: { close: () => void }) {
               }
             }}
             placeholder="Search scents, notes, formats…"
-            className="min-w-0 flex-1 bg-transparent font-display text-2xl outline-none placeholder:uppercase placeholder:text-ink-mute/60 sm:text-3xl"
+            className="min-w-0 flex-1 bg-transparent font-display text-2xl outline-none placeholder:text-ink-mute sm:text-3xl"
             aria-label="Search"
             autoComplete="off"
             role="combobox"

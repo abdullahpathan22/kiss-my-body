@@ -1,7 +1,12 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
 import { Search, ShoppingBag, Heart, Menu } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import clsx from 'clsx'
+import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
+
+/** the header's drop-in plays once per page load */
+let headerIntroPlayed = false
 import { Logo } from './Logo'
 import { useCart, useCartTotals } from '@/store/cart'
 import { useUI } from '@/store/ui'
@@ -29,6 +34,25 @@ export function Header() {
   const wishCount = useWishlist((s) => s.slugs.length)
   const { setSearchOpen, setMenuOpen } = useUI()
   const location = useLocation()
+  const hidden = useHideOnScrollDown()
+  const headerRef = useRef<HTMLElement>(null)
+
+  // arrival: the bar drops in, then the links and icons cascade
+  useGSAP(
+    () => {
+      if (headerIntroPlayed || prefersReducedMotion()) return
+      headerIntroPlayed = true
+      const el = headerRef.current!
+      gsap
+        .timeline({ delay: 0.05 })
+        .from(el, { yPercent: -100, duration: 1, ease: 'expo.out', clearProps: 'transform' })
+        .from(el.querySelectorAll('nav a, [data-header-item]'), { y: -18, opacity: 0, duration: 0.8, stagger: 0.05, ease: 'expo.out' }, 0.35)
+    },
+    { scope: headerRef },
+  )
+  useEffect(() => {
+    if (hidden) setMega(false)
+  }, [hidden])
 
   const isActive = (to: string) => {
     const [path, qs] = to.split('?')
@@ -39,7 +63,15 @@ export function Header() {
 
   return (
     // Solid white bar that sits at the top of the page and scrolls away with it (not fixed)
-    <header className="relative z-50 border-b border-ink/10 bg-white" onMouseLeave={() => setMega(false)}>
+    // sits at the top of the page; slides away while you scroll down and comes back as soon as you scroll up
+    <header
+      ref={headerRef}
+      className={clsx(
+        'sticky top-0 z-50 border-b border-ink/10 bg-white transition-transform duration-300 ease-[var(--ease-out-expo)]',
+        hidden && '-translate-y-full',
+      )}
+      onMouseLeave={() => setMega(false)}
+    >
       <div className="container-x relative flex h-[var(--header-h)] items-center justify-between">
         {/* Left nav */}
         <nav className="hidden flex-1 items-center gap-8 lg:flex" aria-label="Primary">
@@ -68,10 +100,12 @@ export function Header() {
         </button>
 
         <Link to="/" aria-label="Kiss My Body — home" className="absolute left-1/2 -translate-x-1/2">
-          <Logo />
+          <span data-header-item className="block">
+            <Logo />
+          </span>
         </Link>
 
-        <div className="flex flex-1 items-center justify-end gap-1">
+        <div className="flex flex-1 items-center justify-end gap-1" data-header-item>
           <IconButton label="Search" onClick={() => setSearchOpen(true)}>
             <Search className="size-[19px]" />
           </IconButton>
@@ -161,4 +195,22 @@ function Badge({ count }: { count: number }) {
       )}
     </AnimatePresence>
   )
+}
+
+/** true while the visitor is scrolling DOWN past the top of the page; false the moment they scroll up */
+function useHideOnScrollDown() {
+  const [hidden, setHidden] = useState(false)
+  const last = useRef(0)
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY
+      const delta = y - last.current
+      if (Math.abs(delta) < 6) return // ignore tiny jitters
+      setHidden(delta > 0 && y > 120)
+      last.current = y
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  return hidden
 }

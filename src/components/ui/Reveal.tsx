@@ -96,27 +96,37 @@ export function SplitHeading({
       if (!el) return
       gsap.set(el, { visibility: 'visible' })
       if (prefersReducedMotion()) return
-      gsap.fromTo(
-        el,
-        { clipPath: 'inset(100% 0% 0% 0%)', yPercent: 25 },
-        {
-          clipPath: 'inset(0% 0% 0% 0%)',
-          yPercent: 0,
-          duration: 1.3,
-          delay,
-          ease: 'expo.out',
-          ...(immediate ? {} : { scrollTrigger: { trigger: el, start: 'top 88%', once: true } }),
-        },
-      )
+      // each word rises out of its own mask with a little tilt, one after another
+      const split = SplitText.create(el, { type: 'words', mask: 'words' })
+      gsap.from(split.words, {
+        yPercent: 115,
+        rotate: 6,
+        transformOrigin: '0% 100%',
+        duration: 1.2,
+        stagger: 0.06,
+        delay,
+        ease: 'expo.out',
+        ...(immediate ? {} : { scrollTrigger: { trigger: el, start: 'top 88%', once: true } }),
+      })
+      return () => split.revert()
     },
     { scope: ref, dependencies: [text] },
   )
 
   return (
     <Tag ref={ref} aria-label={clean.replace(/\n/g, ' ')} className={clsx('invisible', className, 'font-display text-ink')}>
-      {clean.split('\n').map((line, i, all) => (
+      {text.split('\n').map((line, i, all) => (
         <Fragment key={i}>
-          {line}
+          {/* *word* = brand-pink accent */}
+          {line.split(/(\*[^*]+\*)/g).map((part, j) =>
+            part.startsWith('*') && part.endsWith('*') && part.length > 2 ? (
+              <span key={j} className="text-rose">
+                {part.slice(1, -1)}
+              </span>
+            ) : (
+              part
+            ),
+          )}
           {i < all.length - 1 && <br />}
         </Fragment>
       ))}

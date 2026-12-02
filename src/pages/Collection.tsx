@@ -114,7 +114,7 @@ function CollectionView({ slug }: { slug: CollectionSlug }) {
       >
         <div className="container-x flex flex-col items-start justify-between gap-6 py-16 md:flex-row md:items-center md:py-24">
           <div>
-            <p className={clsx('eyebrow', next.dark ? 'text-white/50' : 'text-ink/50')}>Next collection</p>
+            <p className={clsx('eyebrow', next.dark ? 'text-white/80' : 'text-ink-mute')}>Next collection</p>
             <p className="mt-3 font-display text-[clamp(40px,7vw,110px)] font-medium leading-[0.9] transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:translate-x-4">
               {next.name}
             </p>

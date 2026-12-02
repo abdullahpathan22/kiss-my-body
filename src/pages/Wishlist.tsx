@@ -31,7 +31,7 @@ export function WishlistPage() {
           <ProductGrid products={products} />
         ) : (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center rounded-[40px] bg-white px-6 py-24 text-center">
-            <motion.div animate={{ scale: [1, 1.15, 1] }} transition={{ duration: 1.4, repeat: Infinity }} className="grid size-24 place-items-center rounded-full border border-ink/10 bg-white">
+            <motion.div initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 14 }} className="grid size-24 place-items-center rounded-full border border-ink/10 bg-white">
               <Heart className="size-10 fill-rose text-rose" />
             </motion.div>
             <p className="mt-6 font-display text-3xl">Nothing saved yet.</p>

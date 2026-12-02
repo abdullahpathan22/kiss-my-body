@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
+import { ArrowDown, ArrowRight } from 'lucide-react'
 import { useRef, type CSSProperties } from 'react'
 import { getAllProducts, getProduct } from '@/lib/catalog'
 import { formatPrice } from '@/config'
-import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap'
+import { gsap, SplitText, useGSAP, prefersReducedMotion } from '@/lib/gsap'
+
+/** the arrival animation plays once per page load (not again when navigating back to Home) */
+let introPlayed = false
 
 /** Model photo (transparent, cropped at the waist): public/img/hero/model-kiss.webp, source in raw-assets/hero/ */
 const MODEL_SRC = '/img/hero/model-kiss.webp'
@@ -34,7 +37,7 @@ const FLOATS: Float[] = [
   // right of her
   { slug: 'dare-and-desire', x: 86, y: 11, h: 25, rot: 12, side: 'right' }, // eau de parfum
   { slug: 'kiss-me-harder', x: 80, y: 35, h: 20, rot: -8, side: 'right' }, // eau de toilette
-  { slug: 'crazy-in-love-lotion', x: 98, y: 30, h: 21, rot: 16, side: 'right' }, // lotion
+  { slug: 'crazy-in-love-lotion', x: 91, y: 32, h: 21, rot: 16, side: 'right' }, // lotion
   { slug: 'lost-in-paradise-shower-gel', x: 92, y: 52, h: 18, rot: -12, side: 'right' }, // shower gel
 ]
 
@@ -64,23 +67,54 @@ export function Hero() {
 
       // GSAP owns the stage's transform, so it also does the horizontal centring
       gsap.set(stage, { xPercent: -50 })
+      gsap.set(q('[data-disc]'), { xPercent: -50 })
       gsap.set([stage, ...floats, ...copy], { visibility: 'visible' })
       if (prefersReducedMotion()) return
 
-      // intro: model eases up, products pop into the air, the line rises in
-      const intro = gsap.timeline({ delay: 0.1 })
-      intro.from(model, { y: 80, opacity: 0, duration: 1.3, ease: 'expo.out' })
-      intro.from(copy, { y: 40, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.1 }, 0.45)
+      // ── ARRIVAL ── plays on every fresh page load (not when you navigate back within the site)
+      const intro = gsap.timeline({ delay: 0.15, paused: introPlayed })
+      introPlayed = true
+      const disc = q('[data-disc]')[0]
+      const heading = q('[data-copy="right"] h1')[0] as HTMLElement
+      const words = SplitText.create(heading, { type: 'words', mask: 'words' })
+      // 1 · a blush disc blooms behind her
+      intro.from(disc, { scale: 0, duration: 1.6, ease: 'expo.out' }, 0)
+      // 2 · she rises all the way up from below the screen, overshoots a touch and settles
+      intro.fromTo(
+        model,
+        { yPercent: 105, scale: 0.92, rotate: -2 },
+        { yPercent: 0, scale: 1, rotate: 0, duration: 1.8, ease: 'back.out(1.1)' },
+        0.1,
+      )
+      // 3 · products fly in from beyond the screen edges, spinning, and land with a bounce
       items.forEach((item, i) => {
-        const at = 0.35 + i * 0.07
-        intro.from(item, { scale: 0, opacity: 0, rotation: (i % 2 ? 1 : -1) * 30, duration: 0.9, ease: 'back.out(1.7)' }, at)
-        // then keep floating
-        intro.to(
+        const d = FLOATS[i]
+        const dir = d.side === 'left' ? -1 : 1
+        intro.from(
           item,
-          { y: -10, rotation: i % 2 ? 3 : -3, duration: 2.2 + (i % 3) * 0.45, ease: 'sine.inOut', yoyo: true, repeat: -1 },
-          at + 0.9,
+          {
+            x: () => dir * window.innerWidth * (0.45 + (i % 3) * 0.12),
+            y: () => (i % 2 ? -1 : 1) * window.innerHeight * 0.25,
+            rotation: dir * (120 + i * 25),
+            scale: 0.4,
+            opacity: 0,
+            duration: 1.5,
+            ease: 'back.out(1.4)',
+          },
+          0.55 + i * 0.07,
         )
       })
+      // 4 · the line rises word by word, then the sub-line, button and scroll cue
+      intro.from(words.words, { yPercent: 115, rotate: 6, transformOrigin: '0% 100%', duration: 1.2, stagger: 0.07, ease: 'expo.out' }, 0.7)
+      intro.from(q('[data-copy="right"] p'), { y: 24, opacity: 0, duration: 1 }, 1.1)
+      intro.from(q('[data-copy="left"], p[data-copy]'), { y: 30, opacity: 0, scale: 0.9, duration: 1, stagger: 0.1, ease: 'back.out(1.6)' }, 1.25)
+      if (intro.paused()) intro.progress(1)
+      // wait for her photo so she never rises in as an empty box
+      else if (!(model as HTMLImageElement).complete) {
+        intro.pause()
+        model.addEventListener('load', () => intro.play(), { once: true })
+      }
+
 
       // scroll parallax
       const scroll = gsap.timeline({
@@ -90,6 +124,8 @@ export function Hero() {
       // the model rises with the page but slower than it, so she feels further away
       // (moving down within the hero also keeps the cut at her waist below the bottom edge)
       scroll.to(model, { yPercent: 22, scale: 0.94, transformOrigin: '50% 100%', duration: 1 }, 0)
+      // the disc swells past her as you leave
+      scroll.to(q('[data-disc]'), { scale: 1.6, opacity: 0, duration: 1 }, 0)
       // the line drifts off to the right, the button to the left
       copy.forEach((c) => {
         const dir = c.dataset.copy === 'left' ? -1 : 1
@@ -125,6 +161,11 @@ export function Hero() {
         <p className="mt-2 text-[15px] font-medium text-rose md:mt-4 md:text-lg">{SUBLINE}</p>
       </div>
 
+      {/* scroll cue: bottom-right on desktop, balancing the shop button */}
+      <p data-copy="right" className="invisible absolute bottom-[9%] right-[max(24px,4vw)] z-30 hidden items-center gap-2 text-sm font-medium text-ink-soft md:flex">
+        Scroll to meet the range <ArrowDown className="size-4" />
+      </p>
+
       {/* shop button: bottom-left */}
       <div data-copy="left" className="invisible absolute bottom-[5%] left-[max(24px,4vw)] z-30 md:bottom-[9%]">
         <Link to="/shop" className="btn btn-primary group px-6 py-3.5 md:px-8 md:py-4">
@@ -138,6 +179,8 @@ export function Hero() {
         className="invisible absolute bottom-0 left-1/2 z-10 h-[66%] md:h-[97%]"
         style={{ aspectRatio: MODEL_RATIO }}
       >
+        {/* blush disc behind her head: blooms on arrival, swells away on scroll */}
+        <div data-disc aria-hidden className="absolute left-1/2 top-[6%] aspect-square w-[78%] rounded-full bg-blush/70" />
         <img
           data-model
           src={MODEL_SRC}

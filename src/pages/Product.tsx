@@ -78,7 +78,7 @@ function ProductView({ slug }: { slug: string }) {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, ease: EASE, delay: 0.3 }}
-                className="mb-4 inline-block rounded-full bg-blush px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-rose-deep"
+                className="mb-4 inline-block rounded-full bg-blush px-3 py-1 text-xs font-semibold text-rose-deep"
               >
                 {product.badge}
               </motion.span>
@@ -244,7 +244,7 @@ function ProductView({ slug }: { slug: string }) {
                   {product.format} · {formatPrice(product.price)}
                 </p>
               </div>
-              <button type="button" onClick={() => add(product.slug, 1, { openDrawer: true, silent: true })} className="btn btn-rose shrink-0 px-5 py-3">
+              <button type="button" onClick={() => add(product.slug, 1, { openDrawer: true, silent: true })} className="btn btn-primary shrink-0 px-5 py-3">
                 <Plus className="size-4" /> Add
               </button>
             </div>

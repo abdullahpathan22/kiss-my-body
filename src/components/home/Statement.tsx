@@ -51,15 +51,14 @@ export function Statement() {
 
       const tl = gsap.timeline({
         defaults: { ease: 'none' },
-        scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom bottom', scrub: 0.8 },
+        // not pinned: the hand-off plays while the section scrolls into the middle of the screen
+        scrollTrigger: { trigger: root.current, start: 'top 85%', end: 'center center', scrub: 0.8 },
       })
       // 0 → 0.75: each hand travels in from fully off-screen until the bottle reaches the palm
       tl.fromTo(left, { xPercent: -100 }, { xPercent: 0, ease: 'power2.out', duration: 0.75 }, 0)
         .fromTo(right, { xPercent: 100 }, { xPercent: 0, ease: 'power2.out', duration: 0.75 }, 0)
-        // words light up while the hands approach
-        .fromTo(split.words, { opacity: 0.14 }, { opacity: 1, stagger: 0.02, duration: 0.12 }, 0.04)
-        // hold the hand-off for the rest of the pinned scroll
-        .to({}, { duration: 0.25 })
+        // words brighten while the hands approach (they start readable, never near-invisible)
+        .fromTo(split.words, { opacity: 0.35, yPercent: 35 }, { opacity: 1, yPercent: 0, stagger: 0.015, duration: 0.1 }, 0)
     },
     { scope: root },
   )
@@ -71,9 +70,9 @@ export function Statement() {
   const rightStyle: CSSProperties = { width: `calc(${hands.right.width} * ${k})`, right: 0, top: `calc(50% + ${DROP - STACK / 2} * ${k})` }
 
   return (
-    <section ref={root} className="relative h-[230vh] md:h-[260vh]" aria-label="Our philosophy">
-      {/* pinned stage; the hand-off happens in the centre, BEHIND the text */}
-      <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden [container-type:inline-size]">
+    <section ref={root} className="relative" aria-label="Our philosophy">
+      {/* one screen tall, scrolls normally; the hand-off happens in the centre, BEHIND the text */}
+      <div className="relative flex h-[90svh] items-center overflow-hidden [container-type:inline-size]">
         {/* ── Hands (background, faded, edge to edge) ── */}
         <div aria-hidden className="pointer-events-none absolute inset-0 z-0" style={{ opacity: HAND_OPACITY }}>
           <img data-hand="right" src="/img/hands/hand-right.webp" alt="" className="absolute max-w-none" style={rightStyle} />

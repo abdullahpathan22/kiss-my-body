@@ -131,8 +131,10 @@ export function Orders() {
                               <p className="text-ink-soft">{o.customer.email}</p>
                               <p className="text-ink-soft">{o.customer.phone}</p>
                               <p className="mt-2 text-ink-soft">
-                                {o.customer.address}, {o.customer.city} {o.customer.postcode}
+                                {o.customer.address}, {o.customer.city}
+                                {o.customer.state ? `, ${o.customer.state}` : ''} {o.customer.postcode}
                               </p>
+                              <p className="mt-2 text-ink-soft">Payment: {o.payment === 'online' ? 'Paid online' : 'Cash on delivery'}</p>
                             </div>
                             <div className="text-sm">
                               <p className="font-semibold">Items</p>

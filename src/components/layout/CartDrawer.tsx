@@ -204,7 +204,7 @@ export function CartDrawer() {
                 <p className="mt-1 text-xs text-ink-mute">Delivery calculated at checkout.</p>
                 <button
                   type="button"
-                  className="btn btn-rose mt-4 w-full py-4 text-base"
+                  className="btn btn-primary mt-4 w-full py-4 text-base"
                   onClick={() => {
                     setOpen(false)
                     navigate('/checkout')

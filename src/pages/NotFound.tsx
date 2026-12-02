@@ -26,8 +26,9 @@ export function NotFoundPage() {
           </div>
         </div>
         <motion.div
-          animate={{ rotate: [-6, 6, -6], y: [0, -16, 0] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+          initial={{ rotate: -12, y: 30, opacity: 0 }}
+          animate={{ rotate: -6, y: 0, opacity: 1 }}
+          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
           className="mx-auto aspect-square w-full max-w-md rounded-full p-10"
           style={{ background: p.tint }}
         >
