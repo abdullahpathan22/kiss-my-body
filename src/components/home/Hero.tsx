@@ -57,7 +57,7 @@ export function Hero() {
   const root = useRef<HTMLElement>(null)
 
   useGSAP(
-    () => {
+    (_ctx, contextSafe) => {
       const q = gsap.utils.selector(root)
       const stage = q('[data-stage]')[0] as HTMLElement
       const model = q('[data-model]')[0] as HTMLElement
@@ -71,9 +71,55 @@ export function Hero() {
       gsap.set([stage, ...floats, ...copy], { visibility: 'visible' })
       if (prefersReducedMotion()) return
 
+      // ── SCROLL ── attached only after the arrival has finished, so it can never
+      // snap her into place mid-rise or start from her "below the screen" position
+      let built = false
+      const buildScroll = contextSafe!(() => {
+        if (built) return
+        built = true
+        // scroll parallax
+        const scroll = gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: 0.6, invalidateOnRefresh: true },
+        })
+        // the model rises with the page but slower than it, so she feels further away
+        // (moving down within the hero also keeps the cut at her waist below the bottom edge)
+        scroll.fromTo(model, { yPercent: 0, scale: 1, rotate: 0 }, { yPercent: 22, scale: 0.94, transformOrigin: '50% 100%', duration: 1, immediateRender: false }, 0)
+        // the disc swells past her as you leave
+        scroll.fromTo(q('[data-disc]'), { scale: 1, opacity: 1 }, { scale: 1.6, opacity: 0, duration: 1, immediateRender: false }, 0)
+        // the line drifts off to the right, the button to the left
+        copy.forEach((c) => {
+          const dir = c.dataset.copy === 'left' ? -1 : 1
+          scroll.fromTo(c, { x: 0, opacity: 1 }, { x: () => dir * window.innerWidth * 0.25, opacity: 0, duration: 0.8, immediateRender: false }, 0)
+        })
+        // products fly out to their side, the higher ones lifting more
+        floats.forEach((f, i) => {
+          const d = FLOATS[i]
+          const dir = d.side === 'left' ? -1 : 1
+          scroll.to(
+            f.querySelector('[data-scroll]'),
+            {
+              x: () => dir * window.innerWidth * (0.38 + (i % 3) * 0.1),
+              y: () => -window.innerHeight * (0.12 + (1 - d.y / 100) * 0.3),
+              rotation: dir * 25,
+              duration: 1,
+            },
+            0,
+          )
+        })
+      })
+
       // ── ARRIVAL ── plays on every fresh page load (not when you navigate back within the site)
-      const intro = gsap.timeline({ delay: 0.15, paused: introPlayed })
-      introPlayed = true
+      // the flag is only set once the arrival has actually FINISHED, so React's dev double-run
+      // (mount, unmount, mount) can't mark it as played before you've seen it
+      const intro = gsap.timeline({
+        delay: 0.15,
+        paused: introPlayed,
+        onComplete: () => {
+          introPlayed = true
+          buildScroll()
+        },
+      })
       const disc = q('[data-disc]')[0]
       const heading = q('[data-copy="right"] h1')[0] as HTMLElement
       const words = SplitText.create(heading, { type: 'words', mask: 'words' })
@@ -108,7 +154,10 @@ export function Hero() {
       intro.from(words.words, { yPercent: 115, rotate: 6, transformOrigin: '0% 100%', duration: 1.2, stagger: 0.07, ease: 'expo.out' }, 0.7)
       intro.from(q('[data-copy="right"] p'), { y: 24, opacity: 0, duration: 1 }, 1.1)
       intro.from(q('[data-copy="left"], p[data-copy]'), { y: 30, opacity: 0, scale: 0.9, duration: 1, stagger: 0.1, ease: 'back.out(1.6)' }, 1.25)
-      if (intro.paused()) intro.progress(1)
+      if (intro.paused()) {
+        intro.progress(1)
+        buildScroll()
+      }
       // wait for her photo so she never rises in as an empty box
       else if (!(model as HTMLImageElement).complete) {
         intro.pause()
@@ -116,36 +165,6 @@ export function Hero() {
       }
 
 
-      // scroll parallax
-      const scroll = gsap.timeline({
-        defaults: { ease: 'none' },
-        scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: 0.6, invalidateOnRefresh: true },
-      })
-      // the model rises with the page but slower than it, so she feels further away
-      // (moving down within the hero also keeps the cut at her waist below the bottom edge)
-      scroll.to(model, { yPercent: 22, scale: 0.94, transformOrigin: '50% 100%', duration: 1 }, 0)
-      // the disc swells past her as you leave
-      scroll.to(q('[data-disc]'), { scale: 1.6, opacity: 0, duration: 1 }, 0)
-      // the line drifts off to the right, the button to the left
-      copy.forEach((c) => {
-        const dir = c.dataset.copy === 'left' ? -1 : 1
-        scroll.to(c, { x: () => dir * window.innerWidth * 0.25, opacity: 0, duration: 0.8 }, 0)
-      })
-      // products fly out to their side, the higher ones lifting more
-      floats.forEach((f, i) => {
-        const d = FLOATS[i]
-        const dir = d.side === 'left' ? -1 : 1
-        scroll.to(
-          f.querySelector('[data-scroll]'),
-          {
-            x: () => dir * window.innerWidth * (0.38 + (i % 3) * 0.1),
-            y: () => -window.innerHeight * (0.12 + (1 - d.y / 100) * 0.3),
-            rotation: dir * 25,
-            duration: 1,
-          },
-          0,
-        )
-      })
     },
     { scope: root },
   )

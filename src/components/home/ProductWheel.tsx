@@ -16,7 +16,8 @@ import { getProduct } from '@/lib/catalog'
  * Repeat the list (e.g. ×2–×4) so the slots stay tight and a product never
  * shows twice on screen at once.
  */
-export function ProductWheel({ slugs, reverse = false }: { slugs: string[]; reverse?: boolean }) {
+/** duration = seconds per full turn (bigger wheels need longer so the tubes don't race past) */
+export function ProductWheel({ slugs, reverse = false, duration }: { slugs: string[]; reverse?: boolean; duration?: number }) {
   const step = 360 / slugs.length
   const ref = useRef<HTMLDivElement>(null)
   const [onScreen, setOnScreen] = useState(true)
@@ -35,6 +36,7 @@ export function ProductWheel({ slugs, reverse = false }: { slugs: string[]; reve
       style={{
         bottom: 'calc(var(--rim) - var(--wheel-r))',
         animationDirection: reverse ? 'reverse' : undefined,
+        animationDuration: duration ? `${duration}s` : undefined,
         animationPlayState: onScreen ? 'running' : 'paused',
       }}
     >

@@ -41,10 +41,15 @@ export function Header() {
   useGSAP(
     () => {
       if (headerIntroPlayed || prefersReducedMotion()) return
-      headerIntroPlayed = true
       const el = headerRef.current!
       gsap
-        .timeline({ delay: 0.05 })
+        .timeline({
+          delay: 0.05,
+          // marked as played only when it has finished (survives React's dev double-run)
+          onComplete: () => {
+            headerIntroPlayed = true
+          },
+        })
         .from(el, { yPercent: -100, duration: 1, ease: 'expo.out', clearProps: 'transform' })
         .from(el.querySelectorAll('nav a, [data-header-item]'), { y: -18, opacity: 0, duration: 0.8, stagger: 0.05, ease: 'expo.out' }, 0.35)
     },
